@@ -16,7 +16,8 @@ Website ini punya **dua sumber data**:
                     │  │                           │   akun admin, session, token API
                     │  │                           │
                     │  └─ HTTP ke API game ────────┼─► Akun pemain, room, progres,
-                    └──────────────────────────────┘   kartu (database di VPS tim)
+                    └──────────────────────────────┘   kartu, leaderboard
+                                                       (database di VPS tim)
 ```
 
 - **Database website (SQLite)** → data yang hanya dipakai website: FAQ, kategori FAQ, anggota tim, akun admin.
@@ -33,7 +34,7 @@ Jadi kalau pemain membuka kartu di aplikasi HP, kartu itu langsung terlihat juga
 | Daftar URL halaman web | `routes/web.php` |
 | Daftar URL REST API | `routes/api.php` |
 | Model (tabel database) | `app/Models/` — `Faq`, `KategoriFaq`, `TeamMember`, `User` |
-| Controller halaman publik | `app/Http/Controllers/` — `HomeController`, `AuthController` (login pemain), `AccountController` (halaman akun) |
+| Controller halaman publik | `app/Http/Controllers/` — `HomeController`, `AuthController` (login pemain), `AccountController` (halaman akun), `LeaderboardController` |
 | Controller panel admin | `app/Http/Controllers/Admin/` |
 | Controller REST API | `app/Http/Controllers/Api/` |
 | Aturan validasi | `app/Http/Requests/` |
@@ -42,12 +43,12 @@ Jadi kalau pemain membuka kartu di aplikasi HP, kartu itu langsung terlihat juga
 | Pengolah data progres pemain | `app/Support/ProgressPresenter.php` |
 | Middleware login pemain | `app/Http/Middleware/` |
 | Struktur tabel | `database/migrations/` |
-| Tampilan (Blade) | `resources/views/` — `home`, `guidebook`, `akun`, `auth/`, `admin/` |
+| Tampilan (Blade) | `resources/views/` — `home`, `guidebook`, `akun`, `leaderboard` (+ `leaderboard/_room`), `auth/`, `admin/` |
 | Komponen Blade kecil | `resources/views/components/` (ikon, maskot, karakter, avatar) |
 | Daftar model 3D per level | `config/muscleverse.php` |
 | CSS | `public/css/style.css` |
-| JavaScript | `public/js/main.js` (menu, tab, konfirmasi), `public/js/viewer3d.js` (model 3D) |
-| File model 3D (FBX) & tekstur | `public/assets/level1/`, `public/assets/level2/` |
+| JavaScript | `public/js/main.js` (menu, tab, konfirmasi, penghitung karakter & pratinjau kartu admin, tombol "Lihat 3D"), `public/js/viewer3d.js` (model 3D), `public/js/leaderboard.js` (refresh otomatis hasil room) |
+| File model 3D (FBX) & tekstur | `public/assets/level1/`, `public/assets/level2/`. Level 3 memakai ulang `Molekul.fbx` dari Level 1 (diatur di bagian bawah `config/muscleverse.php`) |
 | Tes otomatis | `tests/Feature/` |
 
 ---
@@ -66,6 +67,8 @@ Jadi kalau pemain membuka kartu di aplikasi HP, kartu itu langsung terlihat juga
 - Daftar model, bagian yang bisa diklik, dan langkah animasi ditulis di `config/muscleverse.php`, lalu dikirim ke JavaScript.
 - `public/js/viewer3d.js` memuat file `.fbx`, mengatur kamera (putar/zoom), menyorot bagian yang diklik, dan menjalankan animasi per langkah.
 - Loader FBX diberi sedikit perbaikan (`[Muscle Verse patch]`) karena file ekspor Blender kami punya data animasi yang tidak lengkap.
+- Model Level 2 memakai animasi bawaan file FBX (`'type' => 'klip-fbx'`). Level 3 sementara memakai model molekul ATP yang sama dengan Level 1, karena kartu Materi Level 3 di aplikasi juga memakai `Molekul.fbx`.
+- Tombol **Lihat 3D** di kartu level beranda (atribut `data-show-level`) menggulir ke penampil 3D sekaligus membuka tab level yang sesuai.
 
 ### 3.3 Login & halaman akun pemain
 
@@ -80,7 +83,17 @@ Alurnya:
 
 Karena setiap pemain memakai **token miliknya sendiri**, data yang tampil otomatis berbeda per akun.
 
-### 3.4 Panel admin (`/admin`)
+### 3.4 Leaderboard (`/leaderboard`)
+
+- `LeaderboardController@index` mengambil peringkat global dari API game (`GET /leaderboard?limit=50`) lewat `MuscleVerseApi::leaderboard()`. Endpoint ini publik, jadi **tidak perlu login**.
+- Pengunjung bisa mencari hasil satu room dengan kode room (contoh `MV-4847`). Kode dicek dulu dengan pola huruf/angka/tanda minus sebelum dikirim ke API (`GET /leaderboard/rooms/{kode}`).
+- Kalau room masih **menunggu** atau **berjalan**, `public/js/leaderboard.js` memuat ulang hasil room setiap 30 detik lewat `GET /leaderboard/room/{kode}` (balasan JSON berisi HTML potongan `leaderboard/_room`). Refresh berhenti saat tab browser tidak sedang dibuka.
+- Hasil dari API disimpan di **cache 20 detik**, karena API game membatasi 60 permintaan per menit. Banyak pengunjung sekaligus tetap hanya memicu satu permintaan per 20 detik.
+- Tabel "Aturan Poin" diambil dari API (`aturan_poin`), jadi kalau nilai poin di server diubah, halaman ikut berubah. Di Guidebook bagian 10 nilainya ditulis manual (10/6/4/2/1).
+- Kalau API error atau tidak bisa dihubungi, halaman tetap tampil dengan pesan singkat. Detail error dari server **tidak** diteruskan ke pengunjung.
+- Waktu dari API (UTC) diubah ke WIB.
+
+### 3.5 Panel admin (`/admin`)
 
 - Admin login memakai tabel `users` dan sistem `Auth` bawaan Laravel. Akun admin dibuat lewat terminal: `php artisan admin:buat email --nama="Nama"`.
 - Semua halaman admin dilindungi middleware `auth`; login dibatasi 5 percobaan per menit (`throttle:5,1`).
@@ -95,7 +108,14 @@ Karena setiap pemain memakai **token miliknya sendiri**, data yang tampil otomat
 
 Menu Kartu & Pemain memanggil endpoint admin API game dengan header `X-Admin-Key`. Kunci ini hanya ada di `.env` server, **tidak pernah dikirim ke browser**.
 
-### 3.5 REST API website (`/api`)
+Detail menu **Kartu**:
+
+- Filter tipe: Materi, Pengetahuan, Tantangan, Kejadian, Recovery, Battle.
+- Isi kartu maksimal **5.000 karakter** (dicek di browser lewat `maxlength` dan di server lewat validasi). Ada penghitung karakter di bawah kolom isi.
+- Saat menyimpan, website mengambil data kartu terbaru dari API dulu, lalu hanya mengirim kolom yang **benar-benar berubah** (`CardController::changes()`). Kalau tidak ada yang berubah, tidak ada yang dikirim.
+- Kartu Materi punya **pratinjau per halaman** yang berubah saat mengetik. Halaman dipisah baris kosong, dan judulnya adalah teks sebelum tanda `:`. Halaman tanpa judul ditandai kuning. Pratinjau dibuat dengan `textContent`, jadi isi kartu tidak pernah dijalankan sebagai HTML.
+
+### 3.6 REST API website (`/api`)
 
 - 19 endpoint, dokumentasi lengkap di `README.md` dan bisa dilihat di `GET /api`.
 - **Baca (GET)** terbuka untuk umum; **tambah/ubah/hapus** wajib token.
@@ -105,7 +125,7 @@ Menu Kartu & Pemain memanggil endpoint admin API game dengan header `X-Admin-Key
 - Semua error di `/api` dibalas JSON (bukan halaman HTML), diatur di `bootstrap/app.php`.
 - `PUT` = ubah lengkap (semua field wajib), `PATCH` = ubah sebagian.
 
-### 3.6 Database & relasi
+### 3.7 Database & relasi
 
 | Tabel | Isi | Relasi |
 |---|---|---|
@@ -129,7 +149,7 @@ Foreign key memakai `nullOnDelete`: kategori dihapus → FAQ-nya tetap ada, kolo
 
 Isi awal (7 FAQ dan 3 kategori) dimasukkan lewat migration, jadi `php artisan migrate` langsung menghasilkan data contoh.
 
-### 3.7 Keamanan yang sudah dipasang
+### 3.8 Keamanan yang sudah dipasang
 
 - **CSRF token** di semua form (`@csrf`).
 - **Escape output** Blade `{{ }}` mencegah XSS; jawaban FAQ ditampilkan dengan `nl2br(e(...))`.
@@ -137,18 +157,21 @@ Isi awal (7 FAQ dan 3 kategori) dimasukkan lewat migration, jadi `php artisan mi
 - **Rate limit** login web & API, serta endpoint admin.
 - **Konfirmasi** sebelum hapus/menonaktifkan data.
 - **Kunci admin API** dan token pemain hanya di server (`.env` / session), tidak pernah tampil di browser.
-- `.env` dan file database tidak ikut masuk GitHub (`.gitignore`).
+- **Semua panggilan ke API game dilakukan dari server Laravel**, bukan dari JavaScript di browser. Kunci admin aman, dan halaman HTTPS tidak terkena masalah *mixed content*.
+- **Pesan error API disaring**: halaman hanya menampilkan pesan singkat, bukan detail teknis dari server.
+- `.env` dan file database tidak ikut masuk GitHub (`.gitignore`). Daftar variabel yang perlu diisi ada di `.env.example` (`MUSCLEVERSE_API_URL`, `MUSCLEVERSE_ADMIN_KEY`, `MUSCLEVERSE_API_HOST`).
 
-### 3.8 Tes otomatis
+### 3.9 Tes otomatis
 
-`php artisan test` menjalankan **52 tes**. API game diganti tiruan (`Http::fake`), jadi tes tidak pernah mengubah data asli di VPS.
+`php artisan test` menjalankan **63 tes**. API game diganti tiruan (`Http::fake`), jadi tes tidak pernah mengubah data asli di VPS.
 
 | File | Yang dites |
 |---|---|
 | `PlayerAuthTest` | login/daftar pemain, halaman akun, token kedaluwarsa |
 | `AdminPanelTest` | login admin, CRUD FAQ & tim, relasi FAQ |
 | `AdminKategoriTest` | CRUD kategori, hapus kategori tidak menghapus FAQ |
-| `AdminPlayerPanelTest`, `AdminCardPanelTest` | kelola pemain & kartu lewat API game |
+| `AdminPlayerPanelTest`, `AdminCardPanelTest` | kelola pemain & kartu lewat API game (termasuk "kirim hanya yang berubah" dan batas 5.000 karakter) |
+| `LeaderboardTest` | peringkat global, cari room, cache, error API tidak bocor, kode room tidak valid |
 | `RestApiTest` | semua endpoint REST API, validasi 422, token 401, 404 |
 
 ---
@@ -195,7 +218,7 @@ Supaya format JSON konsisten dan terkontrol: hanya field yang perlu yang dikirim
 ### Database, Eloquent & Relasi
 
 **Relasi apa saja yang ada?**
-One-to-many: kategori → FAQ, admin → FAQ, admin → anggota tim. Lihat bagian 3.6.
+One-to-many: kategori → FAQ, admin → FAQ, admin → anggota tim. Lihat bagian 3.7.
 
 **Bagaimana relasi ditulis di Laravel?**
 Di model: `hasMany` di sisi "satu" (`KategoriFaq::faqs()`), `belongsTo` di sisi "banyak" (`Faq::kategori()`). Di database lewat foreign key di migration: `foreignId('kategori_faq_id')->constrained('kategori_faq')`.
@@ -214,8 +237,24 @@ Website memakai SQLite karena datanya kecil (FAQ, tim, admin) dan tidak butuh se
 
 ### GitHub, Deploy & Live Demo
 
+**Di mana kode website disimpan?**
+Di repo GitHub milik sendiri (bukan repo kolaborasi API/Unity). File rahasia (`.env`, database, `vendor/`) tidak ikut karena `.gitignore`. Setiap perubahan disimpan dengan `git add .`, `git commit -m "..."`, lalu `git push`.
+
 **Bagaimana alur deploy-nya?**
-*(Menyusul setelah deploy ke VPS dilakukan.)*
+Website pernah dijalankan di VPS percobaan (Ubuntu 24.04, nginx, PHP 8.3, SQLite). Urutannya:
+
+1. Kirim kode ke server (dari GitHub, atau arsip `.tgz` lewat `scp`).
+2. Di server: `composer install --no-dev --optimize-autoloader`.
+3. Buat `.env` dari `.env.example`, isi `APP_KEY` (`php artisan key:generate`), `APP_ENV=production`, `APP_DEBUG=false`, dan alamat serta kunci API game.
+4. `php artisan migrate --force` untuk membuat tabel SQLite.
+5. Beri izin tulis ke web server: `chown -R www-data:www-data storage bootstrap/cache database`.
+6. Cache konfigurasi supaya cepat: `php artisan config:cache`, `route:cache`, `view:cache`.
+7. nginx mengarah ke folder `public/`, jadi file di luar `public/` (termasuk `.env`) tidak bisa dibuka dari browser.
+
+Untuk update cukup ulangi langkah 1, 2, 4, 5, dan 6. `.env` dan database di server tidak tertimpa.
+
+**Kenapa `APP_DEBUG` harus `false` di server?**
+Kalau `true`, pesan error ikut menampilkan lokasi file, nomor baris, dan potongan kode server. Informasi itu memudahkan orang luar mencari celah. Detail error tetap tersimpan di `storage/logs` untuk dicek tim.
 
 ---
 
@@ -404,13 +443,14 @@ Caranya sama persis, hanya URL dan isi datanya yang berbeda:
 
 1. Buka beranda → tunjukkan hero, penampil 3D (putar, klik bagian, jalankan animasi), mockup aplikasi, FAQ per kategori.
 2. Login sebagai pemain → halaman akun: pustaka kartu, room aktif, syarat level (data asli dari API game).
-3. Login panel admin → tambah FAQ dengan kategori → buka beranda, FAQ baru muncul → ubah → hapus.
-4. Panel admin → Kategori → tunjukkan jumlah FAQ per kategori (relasi).
-5. REST API (Postman / curl):
+3. Buka **Leaderboard** → peringkat global, lalu cari satu kode room untuk menunjukkan juara dan progres tiap pemain.
+4. Login panel admin → tambah FAQ dengan kategori → buka beranda, FAQ baru muncul → ubah → hapus.
+5. Panel admin → Kategori → tunjukkan jumlah FAQ per kategori (relasi).
+6. REST API (Postman / curl):
    - `GET /api/faq` (publik)
    - `POST /api/faq` tanpa token → 401
    - `POST /api/login` → dapat token
    - `POST /api/faq` dengan data salah → 422
    - `POST /api/faq` benar → 201, lalu `PATCH`, `DELETE`
    - `GET /api/kategori-faq/1` → kategori beserta daftar FAQ-nya
-6. Jalankan `php artisan test` → 52 tes lulus.
+7. Jalankan `php artisan test` → 63 tes lulus.
