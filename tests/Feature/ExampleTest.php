@@ -55,11 +55,13 @@ class ExampleTest extends TestCase
 
     public function test_tanpa_foto_tetap_menyusul(): void
     {
-        if (\App\Support\BoardgamePhotos::all()['main']) {
-            $this->markTestSkipped('Foto utama sudah ada.');
+        $this->assertSame('Kartu tantangan', \App\Support\BoardgamePhotos::caption('02-kartu_tantangan'));
+
+        $photos = \App\Support\BoardgamePhotos::all();
+        if ($photos['main'] || $photos['gallery']) {
+            $this->markTestSkipped('Folder foto sudah berisi foto.');
         }
         $this->get('/guidebook')->assertSee('Foto isi kotak menyusul');
-        $this->assertSame('Kartu tantangan', \App\Support\BoardgamePhotos::caption('02-kartu_tantangan'));
     }
 
     public function test_semua_faq_awal_sudah_punya_jawaban(): void
