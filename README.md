@@ -129,6 +129,159 @@ php artisan test
 
 Semua tes memakai API tiruan, jadi aman dijalankan kapan saja: tidak ada data asli di server game yang berubah.
 
+## Deploy ke server dosen
+
+Alamat website: **https://kelompok4.pwi2.my.id/website/**
+
+### Gambaran server
+
+Akun `kelompok4` di server dosen (`202.10.47.91`) hanya punya **satu folder web resmi**, yaitu `~/api/public`. Folder itu berisi **API game** yang dipakai aplikasi AR, leaderboard, dan login pemain. Website ini diletakkan di folder terpisah lalu "ditempelkan" ke `/website` lewat jalan pintas (*symlink*):
+
+```
+~/api/                 ← API game (milik tim backend), JANGAN ditimpa
+~/api/public/website   → jalan pintas ke ~/web/public
+~/web/                 ← website ini
+```
+
+> ⚠️ **Jangan pakai `deploy-github` untuk website.** Skrip itu hanya bekerja di folder `~/api`: pilihan 1 menjalankan `git pull` di `~/api`, pilihan 2 memindahkan `~/api` ke cadangan lalu meng-clone repo baru ke sana. Kalau dipakai dengan repo website, **API game tergantikan** dan aplikasi AR ikut mati. Website di-deploy manual dengan langkah di bawah.
+
+### Masuk ke server
+
+Lewat Web Console dosen, atau SSH:
+
+```bash
+ssh kelompok4@202.10.47.91 -p 2222
+```
+
+### Pemasangan pertama
+
+**1. Beri server izin membaca repo (repo ini privat).**
+Cara paling aman memakai *deploy key*, yaitu kunci khusus server yang hanya bisa **membaca** satu repo ini:
+
+```bash
+ssh-keygen -t ed25519 -f ~/.ssh/muscleverse_web -N "" -C "server-dosen-kelompok4"
+cat ~/.ssh/muscleverse_web.pub
+```
+
+Salin hasil `cat` (satu baris berawalan `ssh-ed25519`), lalu di GitHub buka repo ini → **Settings → Deploy keys → Add deploy key**, tempel, dan **jangan** centang *Allow write access*.
+
+Lalu buat pengaturan SSH-nya:
+
+```bash
+cat >> ~/.ssh/config <<'EOF'
+Host github-web
+    HostName github.com
+    User git
+    IdentityFile ~/.ssh/muscleverse_web
+    IdentitiesOnly yes
+EOF
+chmod 600 ~/.ssh/config
+ssh -T github-web        # berhasil bila muncul "You've successfully authenticated"
+```
+
+Kalau `ssh -T` macet atau ditolak (port 22 diblokir), ganti `HostName github.com` menjadi `HostName ssh.github.com` dan tambahkan baris `Port 443`.
+
+> Cara lain adalah *Personal Access Token* (`https://TOKEN@github.com/...`), tetapi token itu ikut tersimpan di `.git/config` dan riwayat terminal. Deploy key lebih aman karena hanya bisa membaca repo ini.
+
+**2. Ambil kode ke `~/web`.**
+
+```bash
+git clone git@github-web:RayyanPtra/Web-MuscleVerse.git ~/web
+```
+
+Kalau `~/web` sudah ada, lewati langkah ini dan cek asalnya dengan `git -C ~/web remote -v`.
+
+**3. Pasang library dan siapkan database.**
+
+```bash
+cd ~/web
+composer install --no-dev --optimize-autoloader
+cp .env.example .env
+php artisan key:generate
+touch database/database.sqlite
+nano .env                 # isi sesuai tabel di bawah, simpan: Ctrl+O, Enter, Ctrl+X
+php artisan migrate --force
+php artisan admin:buat email@contoh.com --nama="Nama Admin"
+```
+
+Isi `.env` di server:
+
+| Variabel | Nilai |
+|---|---|
+| `APP_ENV` | `production` |
+| `APP_DEBUG` | `false` (wajib, supaya detail error tidak tampil ke pengunjung) |
+| `APP_URL` | `https://kelompok4.pwi2.my.id/website` |
+| `SESSION_PATH` | `/website` (cookie login website terpisah dari API di domain yang sama) |
+| `SESSION_SECURE_COOKIE` | `true` (situs memakai HTTPS) |
+| `MUSCLEVERSE_API_URL` | alamat API game (sudah terisi dari `.env.example`) |
+| `MUSCLEVERSE_ADMIN_KEY` | kunci admin API, **diketik sendiri di server**, jangan dikirim lewat chat grup |
+
+**4. Buat jalan pintas `/website`** (cukup sekali; lewati bila sudah ada):
+
+```bash
+ln -s ~/web/public ~/api/public/website
+readlink -f ~/api/public/website     # harus menampilkan /home/kelompok4/web/public
+```
+
+Kalau `~/api` pernah di-clone ulang (misalnya lewat pilihan 2 `deploy-github`), jalan pintas ini ikut hilang dan perlu dibuat lagi.
+
+**5. Simpan cache supaya cepat.**
+
+```bash
+php artisan config:cache
+php artisan route:cache
+php artisan view:cache
+```
+
+**6. Aturan nginx (dikerjakan dosen / admin server).**
+Tanpa aturan ini hanya beranda yang terbuka, sedangkan `/website/masuk`, `/website/leaderboard`, dan halaman lain dijawab **404 oleh API**. Penyebabnya, file seperti `masuk` tidak ada, sehingga nginx menyerahkan permintaan ke `index.php` milik API. Akun mahasiswa tidak bisa mengubah nginx, jadi minta dosen menambahkan ini di konfigurasi `kelompok4.pwi2.my.id`:
+
+```nginx
+location /website {
+    try_files $uri $uri/ /website/index.php?$query_string;
+}
+```
+
+Aturan ini hanya berlaku untuk alamat `/website` dan tidak mengubah apa pun untuk API.
+
+### Update setelah ada perubahan di GitHub
+
+```bash
+cd ~/web
+git pull
+composer install --no-dev --optimize-autoloader
+php artisan migrate --force
+php artisan optimize:clear
+php artisan config:cache
+php artisan route:cache
+php artisan view:cache
+```
+
+`.env`, database, dan akun admin di server tidak berubah saat update. Migration baru (misalnya isi FAQ atau anggota tim) otomatis masuk lewat `migrate --force`.
+
+### Cek setelah deploy
+
+| Buka | Harus |
+|---|---|
+| https://kelompok4.pwi2.my.id/website/ | Beranda tampil lengkap dengan gambar dan model 3D |
+| https://kelompok4.pwi2.my.id/website/leaderboard | Halaman Leaderboard, **bukan** 404 |
+| https://kelompok4.pwi2.my.id/website/masuk | Form masuk pemain |
+| https://kelompok4.pwi2.my.id/website/admin | Form login admin |
+| https://kelompok4.pwi2.my.id/api/... | API game tetap berjalan seperti biasa |
+
+### Kalau ada masalah
+
+| Gejala | Penyebab dan solusi |
+|---|---|
+| Hanya beranda yang terbuka, halaman lain 404 | Aturan nginx di langkah 6 belum dipasang |
+| Halaman error 500 | Lihat log: `tail -n 50 ~/web/storage/logs/laravel.log` |
+| Error *Permission denied* di `storage` atau `database` | `chmod -R ug+rwX ~/web/storage ~/web/bootstrap/cache ~/web/database` |
+| Perubahan `.env` tidak terbaca | Jalankan `php artisan config:cache` lagi |
+| Link mengarah ke alamat tanpa `/website` | `APP_URL` di `.env` salah, perbaiki lalu `php artisan config:cache` |
+| Login admin langsung keluar lagi | Cek `SESSION_PATH=/website` dan `SESSION_SECURE_COOKIE=true`, lalu `php artisan config:cache` |
+| `git pull` ditolak (*Permission denied (publickey)*) | Deploy key belum ditambahkan di GitHub, atau `~/.ssh/config` salah |
+| Disk penuh | Batas akun 4 GB. Cek dengan `du -sh ~/* \| sort -h`; file cadangan API yang lama bisa dibersihkan setelah dikonfirmasi pemiliknya |
+
 ## REST API
 
 Basis URL: `/api`. Semua respons berformat JSON. Daftar endpoint juga bisa dilihat di `GET /api`.
