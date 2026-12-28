@@ -49,6 +49,7 @@ Jadi kalau pemain membuka kartu di aplikasi HP, kartu itu langsung terlihat juga
 | CSS | `public/css/style.css` |
 | JavaScript | `public/js/main.js` (menu, tab, konfirmasi, penghitung karakter & pratinjau kartu admin, tombol "Lihat 3D"), `public/js/viewer3d.js` (model 3D), `public/js/leaderboard.js` (refresh otomatis hasil room) |
 | File model 3D (FBX) & tekstur | `public/assets/level1/`, `public/assets/level2/`. Level 3 memakai ulang `Molekul.fbx` dari Level 1 (diatur di bagian bawah `config/muscleverse.php`) |
+| Foto boardgame | `public/images/boardgame/` — dibaca otomatis oleh `app/Support/BoardgamePhotos.php`. `isi-kotak.jpg` = foto utama, `01-nama.jpg`, `02-nama.jpg`, ... = galeri (angka = urutan, sisa nama = keterangan) |
 | Tes otomatis | `tests/Feature/` |
 
 ---
@@ -163,7 +164,7 @@ Isi awal (7 FAQ dan 3 kategori) dimasukkan lewat migration, jadi `php artisan mi
 
 ### 3.9 Tes otomatis
 
-`php artisan test` menjalankan **65 tes**. API game diganti tiruan (`Http::fake`), jadi tes tidak pernah mengubah data asli di VPS.
+`php artisan test` menjalankan **67 tes**. API game diganti tiruan (`Http::fake`), jadi tes tidak pernah mengubah data asli di VPS.
 
 | File | Yang dites |
 |---|---|
@@ -453,4 +454,4 @@ Caranya sama persis, hanya URL dan isi datanya yang berbeda:
    - `POST /api/faq` dengan data salah → 422
    - `POST /api/faq` benar → 201, lalu `PATCH`, `DELETE`
    - `GET /api/kategori-faq/1` → kategori beserta daftar FAQ-nya
-7. Jalankan `php artisan test` → 65 tes lulus.
+7. Jalankan `php artisan test` → 67 tes lulus.

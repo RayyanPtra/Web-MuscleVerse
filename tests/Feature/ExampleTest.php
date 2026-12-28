@@ -19,6 +19,47 @@ class ExampleTest extends TestCase
         $response->assertStatus(200);
     }
 
+    public function test_foto_boardgame_tampil_otomatis_dari_folder(): void
+    {
+        $dir = public_path(\App\Support\BoardgamePhotos::FOLDER);
+        $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==');
+        $files = ['isi-kotak.png' => $png, '02-zz_tes_kartu.png' => $png, '01-zz-tes-papan.png' => $png, 'zz-tes-rusak.jpg' => 'bukan gambar'];
+
+        $existing = array_map('basename', glob($dir.'/*'));
+        if (array_intersect(array_keys($files), $existing)) {
+            $this->markTestSkipped('Folder foto sudah berisi file dengan nama yang sama.');
+        }
+
+        try {
+            foreach ($files as $name => $bytes) {
+                file_put_contents($dir.'/'.$name, $bytes);
+            }
+
+            $html = $this->get('/')->assertOk()->getContent();
+            $this->assertStringContainsString('images/boardgame/isi-kotak.png', $html);
+            $this->assertStringContainsString('Zz tes papan', $html);
+            $this->assertStringContainsString('Zz tes kartu', $html);
+            $this->assertStringNotContainsString('zz-tes-rusak', $html);   // file rusak dilewati
+            $this->assertLessThan(strpos($html, 'Zz tes kartu'), strpos($html, 'Zz tes papan')); // urut nomor
+            $this->assertStringNotContainsString('Foto isi kotak menyusul', $html);
+
+            $this->get('/guidebook')->assertSee('images/boardgame/isi-kotak.png', false)->assertDontSee('Foto isi kotak menyusul');
+        } finally {
+            foreach (array_keys($files) as $name) {
+                @unlink($dir.'/'.$name);
+            }
+        }
+    }
+
+    public function test_tanpa_foto_tetap_menyusul(): void
+    {
+        if (\App\Support\BoardgamePhotos::all()['main']) {
+            $this->markTestSkipped('Foto utama sudah ada.');
+        }
+        $this->get('/guidebook')->assertSee('Foto isi kotak menyusul');
+        $this->assertSame('Kartu tantangan', \App\Support\BoardgamePhotos::caption('02-kartu_tantangan'));
+    }
+
     public function test_semua_faq_awal_sudah_punya_jawaban(): void
     {
         $this->assertSame(0, \App\Models\Faq::where(fn ($q) => $q->whereNull('jawaban')->orWhere('jawaban', ''))->count());
