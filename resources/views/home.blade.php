@@ -16,7 +16,7 @@
 
     <div class="container hero__inner">
         <div class="hero__text">
-            <span class="pill">Boardgame Edukasi + AR · Live Deploy</span>
+            <span class="pill">Boardgame Edukasi + AR</span>
             <h1 class="hero__title">
                 <span class="logo-muscle">MUSCLE</span>
                 <span class="logo-verse">VERSE</span>

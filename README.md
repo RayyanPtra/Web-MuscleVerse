@@ -285,7 +285,6 @@ Kalau nanti Cara A sudah dipasang dosen, hapus kode Cara B dari `index.php`.
 ```bash
 cd ~/web
 php artisan config:cache
-php artisan route:cache
 php artisan view:cache
 ```
 
@@ -305,7 +304,6 @@ composer install --no-dev --optimize-autoloader --no-interaction
 php artisan migrate --force
 php artisan optimize:clear
 php artisan config:cache
-php artisan route:cache
 php artisan view:cache
 echo "== SELESAI =="
 )
