@@ -65,6 +65,17 @@ class ExampleTest extends TestCase
         $this->get('/guidebook')->assertSee('Foto isi kotak menyusul');
     }
 
+    public function test_anggota_tim_terisi_otomatis(): void
+    {
+        $this->assertSame(6, \App\Models\TeamMember::count());
+
+        $this->get('/')
+            ->assertSeeInOrder(['Frezzy Alva Wijaksana', 'Aditya Bagus Pratama', 'Mohammad Rayyan Putera Hindam',
+                'Valda Fujio Areza', 'Muhammad Yusuf Ekhar Putraramadhana', 'Alfan Abdul Ghany'])
+            ->assertSee('707082400011')
+            ->assertDontSee('Nama dan peran anggota tim menyusul');
+    }
+
     public function test_semua_faq_awal_sudah_punya_jawaban(): void
     {
         $this->assertSame(0, \App\Models\Faq::where(fn ($q) => $q->whereNull('jawaban')->orWhere('jawaban', ''))->count());

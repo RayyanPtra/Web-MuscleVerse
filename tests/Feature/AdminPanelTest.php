@@ -106,6 +106,7 @@ class AdminPanelTest extends TestCase
 
     public function test_crud_anggota_tim(): void
     {
+        TeamMember::query()->delete();   // mulai dari tabel kosong (migration mengisi anggota tim asli)
         $this->actingAs($this->admin());
 
         $this->get('/')->assertSee('anggota tim menyusul')->assertSee('Nama Anggota');

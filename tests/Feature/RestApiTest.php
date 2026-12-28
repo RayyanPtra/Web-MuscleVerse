@@ -163,6 +163,7 @@ class RestApiTest extends TestCase
 
     public function test_crud_tim_lewat_api_dan_logout(): void
     {
+        TeamMember::query()->delete();   // mulai dari tabel kosong (migration mengisi anggota tim asli)
         $token = $this->token();
 
         $id = $this->withToken($token)->postJson('/api/tim', ['nama' => 'Rani', 'peran' => 'Programmer', 'nim' => '123', 'urutan' => 1])
