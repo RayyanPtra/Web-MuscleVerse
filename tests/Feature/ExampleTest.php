@@ -19,6 +19,12 @@ class ExampleTest extends TestCase
         $response->assertStatus(200);
     }
 
+    public function test_semua_faq_awal_sudah_punya_jawaban(): void
+    {
+        $this->assertSame(0, \App\Models\Faq::where(fn ($q) => $q->whereNull('jawaban')->orWhere('jawaban', ''))->count());
+        $this->get('/')->assertSee('15 tahun ke atas')->assertDontSee('Menyusul.');
+    }
+
     public function test_tombol_unduh_apk_mengikuti_pengaturan(): void
     {
         config(['muscleverse.apk.url' => null]);
