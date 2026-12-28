@@ -8,6 +8,7 @@
 |  - file   : path FBX relatif terhadap folder public/
 |  - camera : (opsional) arah kamera awal [x, y, z], misalnya [1, 0.2, 0.3]
 |             untuk melihat dari samping kanan. Default [0.45, 0.3, 1].
+|  - pose   : (opsional) detik animasi yang dipakai sebagai pose awal, mis. 0 untuk model bertulang yang pose bawaannya terlipat.
 |  - zoom   : (opsional) perbesaran awal, mis. 1.5 bila model tampak terlalu kecil.
 |  - textures : (opsional) ganti nama file tekstur, mis. ['Image_0_003' => 'Image_0_003.jpg'].
 |             File tekstur diletakkan di folder yang sama dengan file FBX.
@@ -326,7 +327,135 @@ $config = [
 
             ],
         ],
-        3 => ['title' => 'Energi dan Kelelahan Otot', 'models' => []],
+        // Model Level 3: satu mesh per file, tekstur sudah di-embed, animasi bawaan berupa gerakan berulang.
+        3 => [
+            'title' => 'Energi dan Kelelahan Otot',
+            'models' => [
+
+                [
+                    'id' => 'l3-otot-normal',
+                    'file' => 'assets/level3/otot-normal.fbx',
+                    'camera' => [1, 0.5, 1],
+                    'pose' => 0,
+                    'title' => 'Otot Normal',
+                    'desc' => 'Otot sehat dengan pasokan ATP cukup: biseps berkontraksi menekuk siku, lalu relaksasi kembali.',
+                    'animation' => ['type' => 'klip-fbx', 'steps' => ['Biseps memendek saat kontraksi, lalu memanjang kembali saat relaksasi.']],
+                    'parts' => [['label' => 'Lengan & biseps', 'meshes' => ['otot-normal'], 'desc' => 'Otot biseps yang bekerja normal karena energi (ATP) tercukupi.']],
+                ],
+
+                [
+                    'id' => 'l3-otot-lelah-tertutup',
+                    'file' => 'assets/level3/otot-lelah-tertutup.fbx',
+                    'camera' => [1, 0.5, 1],
+                    'title' => 'Otot Lelah',
+                    'desc' => 'Kerja otot yang berat dan lama menguras ATP dan glikogen. Kontraksi menjadi lemah dan otot terasa lelah.',
+                    'animation' => ['type' => 'klip-fbx', 'steps' => ['Otot yang lelah hanya mampu berkontraksi lemah.']],
+                    'parts' => [['label' => 'Otot lelah', 'meshes' => ['otot-lelah-tertutup'], 'desc' => 'Otot yang kekurangan energi setelah bekerja berat.']],
+                ],
+
+                [
+                    'id' => 'l3-otot-lelah-terbuka',
+                    'file' => 'assets/level3/otot-lelah-terbuka.fbx',
+                    'camera' => [1, 0.5, 1],
+                    'title' => 'Otot Lelah (Penampang)',
+                    'desc' => 'Bagian dalam otot yang lelah. Saat oksigen tidak mencukupi, otot memakai respirasi anaerob sehingga asam laktat menumpuk.',
+                    'animation' => ['type' => 'klip-fbx', 'steps' => ['Penampang otot lelah: kontraksi melemah karena ATP menipis.']],
+                    'parts' => [['label' => 'Penampang otot', 'meshes' => ['otot-lelah-terbuka'], 'desc' => 'Bagian dalam otot yang lelah, dengan serabut otot dan pembuluh darah.']],
+                ],
+
+                [
+                    'id' => 'l3-sarkomer-memendek',
+                    'file' => 'assets/level3/sarkomer-memendek.fbx',
+                    'camera' => [1, 0.5, 1],
+                    'title' => 'Sarkomer Memendek',
+                    'desc' => 'Saat kontraksi, aktin ditarik miosin sehingga sarkomer memendek. Setiap tarikan memakai ATP.',
+                    'animation' => ['type' => 'klip-fbx', 'steps' => ['Sarkomer memendek saat kontraksi.']],
+                    'parts' => [['label' => 'Miofibril', 'meshes' => ['sarkomer-memendek'], 'desc' => 'Untaian sarkomer yang memendek saat otot berkontraksi.']],
+                ],
+
+                [
+                    'id' => 'l3-sarkomer-memanjang',
+                    'file' => 'assets/level3/sarkomer-memanjang.fbx',
+                    'camera' => [1, 0.5, 1],
+                    'title' => 'Sarkomer Memanjang',
+                    'desc' => 'Saat relaksasi, miosin melepas aktin (butuh ATP) sehingga sarkomer kembali memanjang.',
+                    'animation' => ['type' => 'klip-fbx', 'steps' => ['Sarkomer kembali memanjang saat relaksasi.']],
+                    'parts' => [['label' => 'Miofibril', 'meshes' => ['sarkomer-memanjang'], 'desc' => 'Untaian sarkomer yang memanjang saat otot relaksasi.']],
+                ],
+
+                [
+                    'id' => 'l3-rigor-mortis',
+                    'file' => 'assets/level3/rigor-mortis.fbx',
+                    'camera' => [1, 0.5, 1],
+                    'title' => 'Rigor Mortis',
+                    'desc' => 'Tanpa ATP, kepala miosin tidak bisa lepas dari aktin sehingga otot terkunci kaku. Ini bukti bahwa ATP juga dibutuhkan untuk relaksasi.',
+                    'animation' => ['type' => 'klip-fbx', 'steps' => ['Kepala miosin tetap menempel pada aktin karena tidak ada ATP untuk melepasnya.']],
+                    'parts' => [['label' => 'Aktin & miosin', 'meshes' => ['rigor-mortis'], 'desc' => 'Filamen aktin (atas) dan miosin (bawah) yang terkunci oleh jembatan silang.']],
+                ],
+
+                [
+                    'id' => 'l3-hipertrofi',
+                    'file' => 'assets/level3/hipertrofi.fbx',
+                    'camera' => [1, 0.5, 1],
+                    'title' => 'Hipertrofi',
+                    'desc' => 'Latihan teratur membuat serabut otot membesar (hipertrofi) sehingga otot lebih kuat dan tidak cepat lelah.',
+                    'animation' => ['type' => 'klip-fbx', 'steps' => ['Serabut otot membesar sebagai adaptasi terhadap latihan.']],
+                    'parts' => [['label' => 'Berkas otot', 'meshes' => ['hipertrofi'], 'desc' => 'Penampang otot dengan serabut-serabut yang membesar.']],
+                ],
+
+                [
+                    'id' => 'l3-hipertrofi-set',
+                    'file' => 'assets/level3/hipertrofi-set.fbx',
+                    'camera' => [1, 0.5, 1],
+                    'title' => 'Latihan Beban',
+                    'desc' => 'Latihan beban berulang (set) memberi rangsangan bagi otot untuk tumbuh membesar.',
+                    'animation' => ['type' => 'klip-fbx', 'steps' => ['Otot mengembang dan menyusut mengikuti latihan berulang.']],
+                    'parts' => [['label' => 'Berkas otot', 'meshes' => ['hipertrofi-set'], 'desc' => 'Penampang otot yang dilatih secara berulang.']],
+                ],
+
+                [
+                    'id' => 'l3-makro-motorik',
+                    'file' => 'assets/level3/makro-motorik.fbx',
+                    'camera' => [1, 0.5, 1],
+                    'title' => 'Saraf Motorik',
+                    'desc' => 'Cabang-cabang saraf motorik menyebar di permukaan otot. Makin banyak unit motorik yang aktif, makin kuat kontraksinya.',
+                    'animation' => ['type' => 'klip-fbx', 'steps' => ['Saraf motorik mengaktifkan serabut-serabut otot.']],
+                    'parts' => [['label' => 'Otot & saraf', 'meshes' => ['makro-motorik'], 'desc' => 'Berkas otot dengan cabang saraf motorik (kuning).']],
+                ],
+
+                [
+                    'id' => 'l3-denervasi',
+                    'file' => 'assets/level3/denervasi.fbx',
+                    'camera' => [1, 0.5, 1],
+                    'title' => 'Denervasi',
+                    'desc' => 'Bila saraf ke otot terputus, otot tidak lagi menerima perintah kontraksi sehingga mengecil (atrofi).',
+                    'animation' => ['type' => 'klip-fbx', 'steps' => ['Otot tanpa rangsangan saraf perlahan mengecil.']],
+                    'parts' => [['label' => 'Berkas otot', 'meshes' => ['denervasi'], 'desc' => 'Penampang otot yang kehilangan persarafan.']],
+                ],
+
+                [
+                    'id' => 'l3-gips',
+                    'file' => 'assets/level3/gips.fbx',
+                    'camera' => [1, 0.5, 1],
+                    'title' => 'Otot Tidak Digerakkan',
+                    'desc' => 'Lengan yang lama digips jarang digerakkan, sehingga ototnya mengecil (atrofi karena tidak dipakai).',
+                    'animation' => ['type' => 'klip-fbx', 'steps' => ['Otot yang tidak dipakai perlahan mengecil.']],
+                    'parts' => [['label' => 'Lengan bergips', 'meshes' => ['gips'], 'desc' => 'Lengan yang diimobilisasi dengan gips.']],
+                ],
+
+                [
+                    'id' => 'l3-kontraktur',
+                    'file' => 'assets/level3/kontraktur-sendi-kaku.fbx',
+                    'camera' => [1, 0.5, 1],
+                    'pose' => 0,   // tulang lengan memakai pose awal animasi (pose bawaan file terlipat)
+                    'title' => 'Kontraktur Sendi',
+                    'desc' => 'Otot dan jaringan di sekitar sendi yang lama tidak digerakkan bisa memendek dan kaku, sehingga gerak sendi terbatas.',
+                    'animation' => ['type' => 'klip-fbx', 'steps' => ['Sendi hanya bisa bergerak sedikit karena kaku.']],
+                    'parts' => [['label' => 'Lengan', 'meshes' => ['kontraktur-sendi-kaku'], 'desc' => 'Lengan dengan sendi siku yang kaku.']],
+                ],
+
+            ],
+        ],
     ],
 ];
 

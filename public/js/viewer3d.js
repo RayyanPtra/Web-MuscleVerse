@@ -439,6 +439,16 @@ if (root && dataEl) {
 
             const clip = ownClip(obj.animations);
 
+            // 'pose' di config: tampilkan model dengan pose animasi pada detik tersebut sejak awal
+            // (untuk model bertulang yang pose bawaannya terlipat). Mixer sengaja tidak dihentikan
+            // karena menghentikannya akan mengembalikan pose semula.
+            if (clip && typeof model.pose === 'number') {
+                const poser = new THREE.AnimationMixer(obj);
+                poser.clipAction(clip).play();
+                poser.setTime(model.pose);
+                obj.updateMatrixWorld(true);
+            }
+
             const box = new THREE.Box3().setFromObject(obj);
             const size = box.getSize(new THREE.Vector3());
             const center = box.getCenter(new THREE.Vector3());
