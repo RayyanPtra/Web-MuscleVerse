@@ -42,6 +42,7 @@ class ExampleTest extends TestCase
             $this->assertStringNotContainsString('zz-tes-rusak', $html);   // file rusak dilewati
             $this->assertLessThan(strpos($html, 'Zz tes kartu'), strpos($html, 'Zz tes papan')); // urut nomor
             $this->assertStringNotContainsString('Foto isi kotak menyusul', $html);
+            $this->assertStringContainsString('data-caption="Zz tes papan"', $html);   // dibuka lewat lightbox
 
             $this->get('/guidebook')->assertSee('images/boardgame/isi-kotak.png', false)
                 ->assertSee('Zz tes papan')->assertSee('Zz tes kartu')

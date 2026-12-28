@@ -1346,3 +1346,26 @@ body.page-admin { min-height: 100vh; }
     .photo-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
     .photo-grid figcaption { font-size: .8rem; }
 }
+
+/* Lightbox foto boardgame (public/js/main.js) */
+.photo-main a { display: block; border-radius: 24px; }
+[data-lightbox] { cursor: zoom-in; }
+.lightbox { position: fixed; inset: 0; z-index: 1000; background: rgba(18, 12, 44, .92); display: flex; align-items: center; justify-content: center; padding: 56px 64px; }
+.lightbox[hidden] { display: none; }
+.lightbox__figure { margin: 0; max-width: 100%; max-height: 100%; display: flex; flex-direction: column; align-items: center; }
+.lightbox__figure img { max-width: 100%; max-height: calc(100vh - 150px); object-fit: contain; border-radius: 12px; box-shadow: 0 20px 60px rgba(0, 0, 0, .45); background: #fff; }
+.lightbox__figure figcaption { margin-top: 14px; color: #fff; font-weight: 700; text-align: center; }
+.lightbox__figure figcaption small { display: block; margin-top: 2px; color: rgba(255, 255, 255, .65); font-weight: 600; }
+.lightbox__btn { position: absolute; width: 48px; height: 48px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .14); color: #fff; font-size: 32px; line-height: 1; cursor: pointer; display: grid; place-items: center; transition: background .15s; }
+.lightbox__btn:hover, .lightbox__btn:focus-visible { background: rgba(255, 255, 255, .3); outline: none; }
+.lightbox__btn[hidden] { display: none; }
+.lightbox__close { top: 14px; right: 14px; }
+.lightbox__prev { left: 12px; top: 50%; transform: translateY(-50%); }
+.lightbox__next { right: 12px; top: 50%; transform: translateY(-50%); }
+body.lightbox-open { overflow: hidden; }
+@media (max-width: 560px) {
+    .lightbox { padding: 64px 12px 24px; }
+    .lightbox__prev, .lightbox__next { top: auto; bottom: 14px; transform: none; width: 44px; height: 44px; }
+    .lightbox__figure img { max-height: calc(100vh - 190px); }
+}
+@media print { .lightbox { display: none !important; } }

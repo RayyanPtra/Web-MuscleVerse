@@ -4,7 +4,9 @@
 
 @if ($photos['main'])
     <figure class="photo-main {{ $class ?? '' }}">
-        <img src="{{ $photos['main']['url'] }}" alt="Isi kotak boardgame Muscle Verse" width="{{ $photos['main']['width'] }}" height="{{ $photos['main']['height'] }}" loading="lazy">
+        <a href="{{ $photos['main']['url'] }}" data-lightbox data-caption="Isi kotak Muscle Verse">
+            <img src="{{ $photos['main']['url'] }}" alt="Isi kotak boardgame Muscle Verse" width="{{ $photos['main']['width'] }}" height="{{ $photos['main']['height'] }}" loading="lazy">
+        </a>
         <figcaption>Isi kotak Muscle Verse</figcaption>
     </figure>
 @endif
@@ -13,7 +15,8 @@
     <div class="photo-grid">
         @foreach ($photos['gallery'] as $photo)
             <figure>
-                <a href="{{ $photo['url'] }}" target="_blank" rel="noopener">
+                {{-- Diklik = tampil besar (lightbox di public/js/main.js); tanpa JavaScript membuka gambarnya langsung --}}
+                <a href="{{ $photo['url'] }}" data-lightbox data-caption="{{ $photo['caption'] }}">
                     <img src="{{ $photo['url'] }}" alt="{{ $photo['caption'] }}" width="{{ $photo['width'] }}" height="{{ $photo['height'] }}" loading="lazy">
                 </a>
                 <figcaption>{{ $photo['caption'] }}</figcaption>

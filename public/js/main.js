@@ -156,4 +156,86 @@
             if (tab && !tab.disabled && tab.getAttribute('aria-selected') !== 'true') tab.click();
         });
     });
+
+    /* Lightbox foto boardgame: klik foto = tampil besar di halaman yang sama */
+    var lbLinks = Array.prototype.slice.call(document.querySelectorAll('[data-lightbox]'));
+    if (lbLinks.length) {
+        var lb = document.createElement('div');
+        lb.className = 'lightbox';
+        lb.hidden = true;
+        lb.setAttribute('role', 'dialog');
+        lb.setAttribute('aria-modal', 'true');
+        lb.setAttribute('aria-label', 'Foto boardgame');
+        lb.innerHTML =
+            '<button type="button" class="lightbox__btn lightbox__close" aria-label="Tutup">&times;</button>' +
+            '<button type="button" class="lightbox__btn lightbox__prev" aria-label="Foto sebelumnya">&#8249;</button>' +
+            '<figure class="lightbox__figure"><img alt=""><figcaption><span></span><small></small></figcaption></figure>' +
+            '<button type="button" class="lightbox__btn lightbox__next" aria-label="Foto berikutnya">&#8250;</button>';
+        document.body.appendChild(lb);
+
+        var lbImg = lb.querySelector('img');
+        var lbCaption = lb.querySelector('figcaption span');
+        var lbCount = lb.querySelector('figcaption small');
+        var lbIndex = 0;
+        var lbLastFocus = null;
+
+        if (lbLinks.length < 2) {
+            lb.querySelector('.lightbox__prev').hidden = true;
+            lb.querySelector('.lightbox__next').hidden = true;
+        }
+
+        var lbShow = function (i) {
+            lbIndex = (i + lbLinks.length) % lbLinks.length;
+            var a = lbLinks[lbIndex];
+            lbImg.src = a.href;
+            lbImg.alt = a.dataset.caption || '';
+            lbCaption.textContent = a.dataset.caption || '';            // textContent: aman dari HTML
+            lbCount.textContent = lbLinks.length > 1 ? (lbIndex + 1) + ' / ' + lbLinks.length : '';
+        };
+        var lbOpen = function (i) {
+            lbLastFocus = document.activeElement;
+            lbShow(i);
+            lb.hidden = false;
+            document.body.classList.add('lightbox-open');
+            lb.querySelector('.lightbox__close').focus();
+        };
+        var lbClose = function () {
+            lb.hidden = true;
+            document.body.classList.remove('lightbox-open');
+            lbImg.removeAttribute('src');
+            if (lbLastFocus) lbLastFocus.focus();
+        };
+
+        lbLinks.forEach(function (a, i) {
+            a.addEventListener('click', function (e) { e.preventDefault(); lbOpen(i); });
+        });
+        lb.querySelector('.lightbox__close').addEventListener('click', lbClose);
+        lb.querySelector('.lightbox__prev').addEventListener('click', function () { lbShow(lbIndex - 1); });
+        lb.querySelector('.lightbox__next').addEventListener('click', function () { lbShow(lbIndex + 1); });
+        lb.addEventListener('click', function (e) {
+            if (e.target === lb || e.target.classList.contains('lightbox__figure')) lbClose();   // klik area gelap
+        });
+        document.addEventListener('keydown', function (e) {
+            if (lb.hidden) return;
+            if (e.key === 'Escape') lbClose();
+            else if (e.key === 'ArrowLeft') lbShow(lbIndex - 1);
+            else if (e.key === 'ArrowRight') lbShow(lbIndex + 1);
+            else if (e.key === 'Tab') {                                // fokus tetap di dalam lightbox
+                var btns = Array.prototype.filter.call(lb.querySelectorAll('button'), function (b) { return !b.hidden; });
+                var first = btns[0], last = btns[btns.length - 1];
+                if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+                else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+            }
+        });
+
+        // Geser (swipe) di HP
+        var lbTouchX = null;
+        lb.addEventListener('touchstart', function (e) { lbTouchX = e.touches[0].clientX; }, { passive: true });
+        lb.addEventListener('touchend', function (e) {
+            if (lbTouchX === null || lbLinks.length < 2) return;
+            var dx = e.changedTouches[0].clientX - lbTouchX;
+            if (Math.abs(dx) > 50) lbShow(lbIndex + (dx < 0 ? 1 : -1));
+            lbTouchX = null;
+        });
+    }
 })();
