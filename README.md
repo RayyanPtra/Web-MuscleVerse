@@ -288,6 +288,8 @@ php artisan config:cache
 php artisan view:cache
 ```
 
+> **Jangan jalankan `php artisan route:cache` atau `php artisan optimize`.** Karena website berada di subfolder `/website`, cache route membuat beranda menjawab **405**. Kalau terlanjur, jalankan `cd ~/web && php artisan route:clear`.
+
 ### Memperbarui website
 
 Jalankan setiap ada perubahan di GitHub. Perintah berhenti sendiri kalau ada langkah yang gagal.
@@ -356,6 +358,7 @@ Untuk pemasangan pertama, pakai `git clone git@github-web:RayyanPtra/Web-MuscleV
 | Gejala | Penyebab dan solusi |
 |---|---|
 | Hanya beranda yang terbuka, halaman lain 404 | Langkah 5 belum dipasang, atau `index.php` API tertimpa saat API diperbarui |
+| Beranda 405, halaman lain normal | Cache route aktif. Jalankan `cd ~/web && php artisan route:clear` |
 | Semua alamat `/website` 404 | Jalan pintas hilang. Ulangi langkah 4 |
 | API game mati setelah langkah 5 | Kembalikan `index.php` dari cadangan |
 | Halaman error 500 | Lihat log: `tail -n 50 ~/web/storage/logs/laravel.log` (jangan dibagikan ke grup) |
