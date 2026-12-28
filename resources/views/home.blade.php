@@ -119,28 +119,7 @@
                 </article>
             @endforeach
         </div>
-        @php($photos = \App\Support\BoardgamePhotos::all())
-        @if ($photos['main'])
-            <figure class="photo-main">
-                <img src="{{ $photos['main']['url'] }}" alt="Isi kotak boardgame Muscle Verse" width="{{ $photos['main']['width'] }}" height="{{ $photos['main']['height'] }}" loading="lazy">
-                <figcaption>Isi kotak Muscle Verse</figcaption>
-            </figure>
-        @endif
-        @if ($photos['gallery'])
-            <div class="photo-grid">
-                @foreach ($photos['gallery'] as $photo)
-                    <figure>
-                        <a href="{{ $photo['url'] }}" target="_blank" rel="noopener">
-                            <img src="{{ $photo['url'] }}" alt="{{ $photo['caption'] }}" width="{{ $photo['width'] }}" height="{{ $photo['height'] }}" loading="lazy">
-                        </a>
-                        <figcaption>{{ $photo['caption'] }}</figcaption>
-                    </figure>
-                @endforeach
-            </div>
-        @endif
-        @if (! $photos['main'] && ! $photos['gallery'])
-            <p class="todo">Foto isi kotak menyusul.</p>
-        @endif
+        @include('partials.foto-boardgame')
     </div>
 </section>
 

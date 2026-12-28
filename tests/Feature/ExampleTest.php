@@ -43,7 +43,9 @@ class ExampleTest extends TestCase
             $this->assertLessThan(strpos($html, 'Zz tes kartu'), strpos($html, 'Zz tes papan')); // urut nomor
             $this->assertStringNotContainsString('Foto isi kotak menyusul', $html);
 
-            $this->get('/guidebook')->assertSee('images/boardgame/isi-kotak.png', false)->assertDontSee('Foto isi kotak menyusul');
+            $this->get('/guidebook')->assertSee('images/boardgame/isi-kotak.png', false)
+                ->assertSee('Zz tes papan')->assertSee('Zz tes kartu')
+                ->assertDontSee('Foto isi kotak menyusul');
         } finally {
             foreach (array_keys($files) as $name) {
                 @unlink($dir.'/'.$name);

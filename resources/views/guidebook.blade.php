@@ -80,15 +80,7 @@
                 </tbody>
             </table>
             <p>Isi setiap kartu diundi oleh server berdasarkan kode kartunya, jadi satu kartu fisik bisa memunculkan soal atau materi yang berbeda di tiap permainan.</p>
-            @php($photoMain = \App\Support\BoardgamePhotos::all()['main'])
-            @if ($photoMain)
-                <figure class="photo-main photo-main--guide">
-                    <img src="{{ $photoMain['url'] }}" alt="Isi kotak boardgame Muscle Verse" width="{{ $photoMain['width'] }}" height="{{ $photoMain['height'] }}" loading="lazy">
-                    <figcaption>Isi kotak Muscle Verse</figcaption>
-                </figure>
-            @else
-                <p class="todo">Foto isi kotak menyusul.</p>
-            @endif
+            @include('partials.foto-boardgame', ['class' => 'photo-main--guide'])
         </section>
 
         <section id="persiapan">
