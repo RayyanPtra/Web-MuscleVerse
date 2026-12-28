@@ -13,6 +13,7 @@ Penjelasan cara kerja tiap bagian, peta folder, dan contoh tanya-jawab ada di [d
 | Beranda | Penjelasan game, cara bermain, jenis kartu, level, penampil model 3D (three.js), mockup aplikasi, FAQ per kategori, tim |
 | Guidebook | Aturan lengkap, bisa dicetak/disimpan PDF |
 | Akun pemain | Masuk/daftar memakai akun aplikasi; menampilkan pustaka kartu, room aktif, dan syarat level (data dari API game) |
+| Leaderboard | Peringkat global pemain dan hasil per room (data dari API game) |
 | Panel admin `/admin` | CRUD FAQ, kategori FAQ, anggota tim; ubah/hapus akun pemain dan isi kartu (lewat API game) |
 | REST API `/api` | CRUD FAQ, kategori FAQ, dan tim dalam format JSON, dengan validasi dan token Sanctum |
 
@@ -44,19 +45,89 @@ Data pemain (akun, room, progres, kartu) disimpan di database **API game** milik
 
 ## Menjalankan di komputer sendiri
 
+### Yang perlu terpasang dulu
+
+- **PHP 8.2 atau lebih baru** (XAMPP versi baru sudah cukup). Cek dengan `php -v`.
+- **Composer**. Cek dengan `composer -V`.
+- **Git**, untuk clone repo ini.
+
+Website ini memakai **SQLite** (satu file), jadi **tidak perlu menyalakan MySQL** atau membuat database di phpMyAdmin.
+
+### Langkah setelah clone
+
+Jalankan dari dalam folder proyek, berurutan:
+
 ```bash
 composer install
 cp .env.example .env
 php artisan key:generate
 touch database/database.sqlite
-php artisan migrate          # membuat tabel + isi awal FAQ & kategori
+php artisan migrate
 php artisan admin:buat email@contoh.com --nama="Nama Admin"
 php artisan serve
 ```
 
-Isi `.env` juga dengan `MUSCLEVERSE_API_URL` (API game) dan `MUSCLEVERSE_ADMIN_KEY` (kunci admin API; jangan di-commit).
+| Perintah | Fungsinya |
+|---|---|
+| `composer install` | Mengunduh library yang dibutuhkan (Laravel, Sanctum, dll.) ke folder `vendor/`. Folder ini tidak ada di GitHub karena besar, jadi tiap laptop mengunduh sendiri dari daftar di `composer.json` / `composer.lock`. Tetap wajib dijalankan walaupun program Composer sudah terpasang. |
+| `cp .env.example .env` | Menyalin template pengaturan menjadi `.env`, file pengaturan milik laptopmu. `.env` tidak ada di GitHub karena bisa berisi rahasia. |
+| `php artisan key:generate` | Mengisi `APP_KEY` di `.env` dengan kunci acak. Kunci ini mengamankan cookie dan session login. Cukup sekali; jangan diulang di web yang sudah dipakai (semua yang login akan keluar). |
+| `touch database/database.sqlite` | Membuat file database kosong. |
+| `php artisan migrate` | Membuat tabel (FAQ, kategori, tim, admin, session, token) dan mengisi contoh FAQ & kategori. |
+| `php artisan admin:buat ...` | Membuat akun untuk login ke `/admin`. Ganti email dan nama; setelah itu kamu diminta mengetik password dua kali (tidak terlihat saat diketik). |
+| `php artisan serve` | Menyalakan website. Biarkan terminal tetap terbuka; matikan dengan `Ctrl+C`. |
 
-Tes otomatis: `php artisan test`
+Setelah `php artisan serve` berjalan, buka **http://127.0.0.1:8000** di browser. Panel admin ada di **http://127.0.0.1:8000/admin**.
+
+**Catatan untuk Windows (PowerShell):**
+
+- `cp` tetap bisa dipakai, atau ganti dengan `copy .env.example .env`.
+- `touch` tidak ada di PowerShell. Ganti dengan `New-Item database\database.sqlite`, atau lewati saja: saat `php artisan migrate` dijalankan, Laravel menawarkan untuk membuat file database, cukup jawab `yes`.
+
+### Isi `.env`
+
+Sebagian besar sudah terisi dari `.env.example`. Yang khusus Muscle Verse:
+
+| Variabel | Isi | Kalau kosong |
+|---|---|---|
+| `MUSCLEVERSE_API_URL` | Alamat API game (sudah terisi) | Halaman akun pemain dan Leaderboard tidak bisa mengambil data |
+| `MUSCLEVERSE_ADMIN_KEY` | Kunci admin API, minta lewat **chat pribadi** ke pemegang server | Menu admin **Kartu** dan **Pemain** tidak bisa dipakai; halaman lain tetap jalan |
+| `MUSCLEVERSE_API_HOST` | Hanya diisi kalau `MUSCLEVERSE_API_URL` memakai IP langsung | Biarkan kosong |
+| `MUSCLEVERSE_APK_URL` / `MUSCLEVERSE_APK_VERSI` | Link unduhan APK dan versinya (sudah terisi) | Tombol unduh tampil sebagai "Segera Hadir" |
+
+Setelah mengubah `.env`, matikan lalu nyalakan lagi `php artisan serve` supaya terbaca.
+
+> **Jangan pernah meng-commit `.env`** (sudah dikecualikan di `.gitignore`), terutama karena berisi `APP_KEY` dan `MUSCLEVERSE_ADMIN_KEY`.
+
+**Database tiap laptop terpisah.** Akun admin, anggota tim, dan FAQ yang kamu tambahkan hanya ada di laptopmu, tidak muncul di laptop teman atau di server.
+
+### Setelah `git pull`
+
+Kalau ada perubahan dari teman, jalankan juga:
+
+```bash
+composer install      # bila composer.json / composer.lock berubah
+php artisan migrate   # bila ada file baru di database/migrations
+```
+
+### Kalau ada error
+
+| Pesan | Penyebab dan solusi |
+|---|---|
+| `vendor/autoload.php: Failed to open stream` | `composer install` belum dijalankan |
+| `No application encryption key has been specified` | Jalankan `php artisan key:generate` |
+| `Database file ... does not exist` | Buat file `database/database.sqlite`, lalu `php artisan migrate` |
+| `no such table: ...` | Jalankan `php artisan migrate` |
+| `could not find driver` | Aktifkan `extension=pdo_sqlite` dan `extension=sqlite3` di `php.ini` (XAMPP: `C:\xampp\php\php.ini`), lalu buka terminal baru |
+| Admin Kartu / Pemain error | `MUSCLEVERSE_ADMIN_KEY` belum diisi atau salah |
+
+### Tes otomatis
+
+```bash
+php artisan test
+```
+
+Semua tes memakai API tiruan, jadi aman dijalankan kapan saja: tidak ada data asli di server game yang berubah.
 
 ## REST API
 
