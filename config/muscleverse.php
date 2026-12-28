@@ -22,6 +22,12 @@
 
 $config = [
 
+    // Link unduhan APK Android (Google Drive / GitHub Releases). Kosong = tombol "Segera Hadir".
+    'apk' => [
+        'url' => env('MUSCLEVERSE_APK_URL'),
+        'versi' => env('MUSCLEVERSE_APK_VERSI', 'v0.3'),
+    ],
+
     'materials' => [
         'M_Pita_Gelap_A'  => 'Pita A (gelap): daerah filamen miosin. Panjangnya tetap saat kontraksi.',
         'M_Pita_Terang_I' => 'Pita I (terang): daerah yang hanya berisi aktin. Memendek saat kontraksi.',

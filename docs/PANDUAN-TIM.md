@@ -163,7 +163,7 @@ Isi awal (7 FAQ dan 3 kategori) dimasukkan lewat migration, jadi `php artisan mi
 
 ### 3.9 Tes otomatis
 
-`php artisan test` menjalankan **63 tes**. API game diganti tiruan (`Http::fake`), jadi tes tidak pernah mengubah data asli di VPS.
+`php artisan test` menjalankan **64 tes**. API game diganti tiruan (`Http::fake`), jadi tes tidak pernah mengubah data asli di VPS.
 
 | File | Yang dites |
 |---|---|
@@ -453,4 +453,4 @@ Caranya sama persis, hanya URL dan isi datanya yang berbeda:
    - `POST /api/faq` dengan data salah → 422
    - `POST /api/faq` benar → 201, lalu `PATCH`, `DELETE`
    - `GET /api/kategori-faq/1` → kategori beserta daftar FAQ-nya
-7. Jalankan `php artisan test` → 63 tes lulus.
+7. Jalankan `php artisan test` → 64 tes lulus.

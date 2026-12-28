@@ -487,8 +487,14 @@
             </ul>
 
             <div class="app__cta">
-                <span class="btn btn--disabled" aria-disabled="true"><x-icon name="download" :size="20" /> Segera Hadir di Android</span>
-                <small>Saat ini prototipe v0.3</small>
+                @php($apkUrl = config('muscleverse.apk.url'))
+                @if ($apkUrl && preg_match('#^https?://#i', $apkUrl))
+                    <a href="{{ $apkUrl }}" class="btn" target="_blank" rel="noopener"><x-icon name="download" :size="20" /> Unduh untuk Android</a>
+                    <small>APK {{ config('muscleverse.apk.versi') }} · izinkan "instal dari sumber tidak dikenal" saat diminta</small>
+                @else
+                    <span class="btn btn--disabled" aria-disabled="true"><x-icon name="download" :size="20" /> Segera Hadir di Android</span>
+                    <small>Saat ini prototipe {{ config('muscleverse.apk.versi') }}</small>
+                @endif
             </div>
         </div>
     </div>

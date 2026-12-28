@@ -18,4 +18,19 @@ class ExampleTest extends TestCase
 
         $response->assertStatus(200);
     }
+
+    public function test_tombol_unduh_apk_mengikuti_pengaturan(): void
+    {
+        config(['muscleverse.apk.url' => null]);
+        $this->get('/')->assertSee('Segera Hadir di Android')->assertDontSee('Unduh untuk Android');
+
+        config(['muscleverse.apk.url' => 'https://drive.google.com/file/d/contoh/view', 'muscleverse.apk.versi' => 'v1.0']);
+        $this->get('/')->assertSee('Unduh untuk Android')
+            ->assertSee('href="https://drive.google.com/file/d/contoh/view"', false)
+            ->assertSee('APK v1.0');
+
+        // Link selain http/https ditolak
+        config(['muscleverse.apk.url' => 'javascript:alert(1)']);
+        $this->get('/')->assertSee('Segera Hadir di Android')->assertDontSee('javascript:alert', false);
+    }
 }
