@@ -6,6 +6,13 @@ Dibangun dengan **Laravel 12** (PHP 8.2), Blade, Eloquent, dan Laravel Sanctum.
 
 Penjelasan cara kerja tiap bagian, peta folder, dan contoh tanya-jawab ada di [docs/PANDUAN-TIM.md](docs/PANDUAN-TIM.md).
 
+| | |
+|---|---|
+| Website online | https://kelompok4.pwi2.my.id/website/ |
+| Kode sumber | https://github.com/RayyanPtra/Web-MuscleVerse (repo **publik**) |
+
+> Karena repo ini publik, siapa pun bisa membaca isinya. **Jangan pernah meng-commit `.env`, password, token, atau kunci admin API.** `.env` sudah dikecualikan di `.gitignore`; cukup isi nilainya di laptop atau server masing-masing.
+
 ## Fitur
 
 | Bagian | Isi |
@@ -52,6 +59,17 @@ Data pemain (akun, room, progres, kartu) disimpan di database **API game** milik
 - **Git**, untuk clone repo ini.
 
 Website ini memakai **SQLite** (satu file), jadi **tidak perlu menyalakan MySQL** atau membuat database di phpMyAdmin.
+
+### Ambil kode
+
+Repo ini publik, jadi bisa di-clone tanpa login atau token:
+
+```bash
+git clone https://github.com/RayyanPtra/Web-MuscleVerse.git
+cd Web-MuscleVerse
+```
+
+Untuk ikut **mengirim perubahan** (`git push`), akun GitHub-mu harus diundang sebagai *collaborator* oleh pemilik repo.
 
 ### Langkah setelah clone
 
@@ -135,19 +153,24 @@ Alamat website: **https://kelompok4.pwi2.my.id/website/**
 
 ### Gambaran server
 
-Akun `kelompok4` di server dosen (`202.10.47.91`) hanya punya **satu folder web resmi**, yaitu `~/api/public`. Folder itu berisi **API game** yang dipakai aplikasi AR, leaderboard, dan login pemain. Website ini diletakkan di folder terpisah lalu "ditempelkan" ke `/website` lewat jalan pintas (*symlink*):
+Akun `kelompok4` hanya punya **satu folder web**, yaitu `~/api/public`, dan folder itu dipakai **API game**. Website diletakkan di folder terpisah, lalu disambungkan ke alamat `/website`:
 
 ```
-~/api/                 ← API game (milik tim backend), JANGAN ditimpa
-~/api/public/website   → jalan pintas ke ~/web/public
-~/web/                 ← website ini
+~/api/                   ← API game, JANGAN ditimpa
+~/api/public/website     → jalan pintas (symlink) ke ~/web/public
+~/api/public/index.php   → berisi penerus alamat /website/... (langkah 5)
+~/web/                   ← website ini (database SQLite sendiri)
 ```
 
-> ⚠️ **Jangan pakai `deploy-github` untuk website.** Skrip itu hanya bekerja di folder `~/api`: pilihan 1 menjalankan `git pull` di `~/api`, pilihan 2 memindahkan `~/api` ke cadangan lalu meng-clone repo baru ke sana. Kalau dipakai dengan repo website, **API game tergantikan** dan aplikasi AR ikut mati. Website di-deploy manual dengan langkah di bawah.
+> ⚠️ **Aturan penting**
+> - **Jangan pakai `deploy-github` untuk website.** Skrip itu bekerja di `~/api`. Pilihan 2 mengganti isi `~/api`, sehingga API game bisa mati.
+> - Jangan menjalankan `php artisan migrate:fresh`, karena semua data website akan terhapus.
+> - Pastikan berada di `~/web` sebelum menjalankan perintah `artisan`.
+> - Jangan membagikan isi `.env`, password, atau kunci admin API.
 
 ### Masuk ke server
 
-Lewat Web Console dosen, atau SSH:
+Lewat menu Terminal di Web Console dosen, atau SSH:
 
 ```bash
 ssh kelompok4@202.10.47.91 -p 2222
@@ -155,132 +178,195 @@ ssh kelompok4@202.10.47.91 -p 2222
 
 ### Pemasangan pertama
 
-**1. Beri server izin membaca repo (repo ini privat).**
-Cara paling aman memakai *deploy key*, yaitu kunci khusus server yang hanya bisa **membaca** satu repo ini:
+Lakukan sekali saja. Kalau `~/web` sudah ada, langsung ke bagian [Memperbarui website](#memperbarui-website).
+
+**1. Cadangkan API game.**
 
 ```bash
-ssh-keygen -t ed25519 -f ~/.ssh/muscleverse_web -N "" -C "server-dosen-kelompok4"
-cat ~/.ssh/muscleverse_web.pub
+(umask 077; tar -czf ~/cadangan-api-$(date +%Y%m%d-%H%M%S).tgz -C ~ api)
 ```
 
-Salin hasil `cat` (satu baris berawalan `ssh-ed25519`), lalu di GitHub buka repo ini → **Settings → Deploy keys → Add deploy key**, tempel, dan **jangan** centang *Allow write access*.
-
-Lalu buat pengaturan SSH-nya:
-
-```bash
-cat >> ~/.ssh/config <<'EOF'
-Host github-web
-    HostName github.com
-    User git
-    IdentityFile ~/.ssh/muscleverse_web
-    IdentitiesOnly yes
-EOF
-chmod 600 ~/.ssh/config
-ssh -T github-web        # berhasil bila muncul "You've successfully authenticated"
-```
-
-Kalau `ssh -T` macet atau ditolak (port 22 diblokir), ganti `HostName github.com` menjadi `HostName ssh.github.com` dan tambahkan baris `Port 443`.
-
-> Cara lain adalah *Personal Access Token* (`https://TOKEN@github.com/...`), tetapi token itu ikut tersimpan di `.git/config` dan riwayat terminal. Deploy key lebih aman karena hanya bisa membaca repo ini.
+File cadangan ini berisi `.env` API, jadi jangan dibagikan. Isi database MySQL tidak ikut tercadangkan.
 
 **2. Ambil kode ke `~/web`.**
 
 ```bash
-git clone git@github-web:RayyanPtra/Web-MuscleVerse.git ~/web
+git clone -b main https://github.com/RayyanPtra/Web-MuscleVerse.git ~/web
 ```
 
-Kalau `~/web` sudah ada, lewati langkah ini dan cek asalnya dengan `git -C ~/web remote -v`.
+Repo ini publik, jadi server bisa mengambilnya tanpa token. Kalau suatu saat repo dibuat privat, perintah ini akan ditolak. Pakai [deploy key](#kalau-repo-dibuat-privat).
 
-**3. Pasang library dan siapkan database.**
+**3. Pasang library, pengaturan, dan database.**
 
 ```bash
 cd ~/web
 composer install --no-dev --optimize-autoloader
 cp .env.example .env
+chmod 600 .env
+nano .env                 # isi sesuai tabel di bawah, simpan: Ctrl+O, Enter, Ctrl+X
 php artisan key:generate
 touch database/database.sqlite
-nano .env                 # isi sesuai tabel di bawah, simpan: Ctrl+O, Enter, Ctrl+X
 php artisan migrate --force
 php artisan admin:buat email@contoh.com --nama="Nama Admin"
 ```
 
-Isi `.env` di server:
-
-| Variabel | Nilai |
+| Variabel | Nilai di server |
 |---|---|
+| `APP_NAME` | `"Muscle Verse"` |
 | `APP_ENV` | `production` |
 | `APP_DEBUG` | `false` (wajib, supaya detail error tidak tampil ke pengunjung) |
 | `APP_URL` | `https://kelompok4.pwi2.my.id/website` |
-| `SESSION_PATH` | `/website` (cookie login website terpisah dari API di domain yang sama) |
-| `SESSION_SECURE_COOKIE` | `true` (situs memakai HTTPS) |
-| `MUSCLEVERSE_API_URL` | alamat API game (sudah terisi dari `.env.example`) |
-| `MUSCLEVERSE_ADMIN_KEY` | kunci admin API, **diketik sendiri di server**, jangan dikirim lewat chat grup |
+| `LOG_LEVEL` | `warning` |
+| `SESSION_PATH` | `/website` |
+| `SESSION_COOKIE` | `muscleverse_web_session` (supaya tidak bentrok dengan API di domain yang sama) |
+| `SESSION_SECURE_COOKIE` | `true` |
+| `MUSCLEVERSE_API_URL` | `https://kelompok4.pwi2.my.id/api` (pakai **https** supaya data terkirim terenkripsi) |
+| `MUSCLEVERSE_ADMIN_KEY` | Opsional. Diketik sendiri di server. Kalau kosong, menu admin **Kartu** dan **Pemain** tidak bisa dipakai |
 
-**4. Buat jalan pintas `/website`** (cukup sekali; lewati bila sudah ada):
+Variabel yang belum ada di `.env` ditambahkan di baris baru.
+
+**4. Buat jalan pintas `/website`.**
 
 ```bash
 ln -s ~/web/public ~/api/public/website
 readlink -f ~/api/public/website     # harus menampilkan /home/kelompok4/web/public
 ```
 
-Kalau `~/api` pernah di-clone ulang (misalnya lewat pilihan 2 `deploy-github`), jalan pintas ini ikut hilang dan perlu dibuat lagi.
+Setelah langkah ini baru beranda yang terbuka. Halaman lain masih 404, karena nginx menyerahkannya ke `index.php` milik API.
 
-**5. Simpan cache supaya cepat.**
+**5. Teruskan halaman dalam ke website.** Pilih **salah satu**.
+
+**Cara A: aturan nginx (paling rapi, dikerjakan dosen / admin server).** File API tidak diubah. Minta dosen menambahkan ini di konfigurasi `kelompok4.pwi2.my.id`, lalu me-reload nginx:
+
+```nginx
+location /website/ {
+    try_files $uri $uri/ /website/index.php?$query_string;
+}
+```
+
+**Cara B: penerus di `index.php` API (yang dipakai sekarang).** Beri tahu tim backend dulu, karena file ini milik API game.
+
+Cadangkan, lalu buka filenya:
 
 ```bash
+cp -p ~/api/public/index.php ~/index-game-asli-$(date +%Y%m%d-%H%M%S).php
+nano ~/api/public/index.php
+```
+
+Tambahkan kode ini **tepat di bawah baris `<?php`**. Jangan mengubah baris lain:
+
+```php
+// Teruskan alamat /website/... ke website Muscle Verse (~/web)
+if (preg_match("#^/website(/|\?|$)#", $_SERVER["REQUEST_URI"] ?? "")) {
+    $_SERVER["SCRIPT_NAME"] = $_SERVER["PHP_SELF"] = "/website/index.php";
+    $_SERVER["SCRIPT_FILENAME"] = __DIR__."/website/index.php";
+    require __DIR__."/website/index.php";
+    return;
+}
+```
+
+Langsung periksa API game:
+
+```bash
+php -l ~/api/public/index.php
+curl -s https://kelompok4.pwi2.my.id/api/ping     # harus menampilkan "status":"ok"
+```
+
+Kalau API bermasalah, kembalikan file aslinya:
+
+```bash
+cp -p ~/index-game-asli-TANGGAL-JAM.php ~/api/public/index.php
+```
+
+Kalau nanti Cara A sudah dipasang dosen, hapus kode Cara B dari `index.php`.
+
+**6. Simpan cache supaya cepat.**
+
+```bash
+cd ~/web
 php artisan config:cache
 php artisan route:cache
 php artisan view:cache
 ```
 
-**6. Aturan nginx (dikerjakan dosen / admin server).**
-Tanpa aturan ini hanya beranda yang terbuka, sedangkan `/website/masuk`, `/website/leaderboard`, dan halaman lain dijawab **404 oleh API**. Penyebabnya, file seperti `masuk` tidak ada, sehingga nginx menyerahkan permintaan ke `index.php` milik API. Akun mahasiswa tidak bisa mengubah nginx, jadi minta dosen menambahkan ini di konfigurasi `kelompok4.pwi2.my.id`:
+### Memperbarui website
 
-```nginx
-location /website {
-    try_files $uri $uri/ /website/index.php?$query_string;
-}
-```
-
-Aturan ini hanya berlaku untuk alamat `/website` dan tidak mengubah apa pun untuk API.
-
-### Update setelah ada perubahan di GitHub
+Jalankan setiap ada perubahan di GitHub. Perintah berhenti sendiri kalau ada langkah yang gagal.
 
 ```bash
+(
+set -e
 cd ~/web
-git pull
-composer install --no-dev --optimize-autoloader
+D=~/cadangan-web-$(date +%Y%m%d-%H%M%S).sqlite
+cp database/database.sqlite "$D"
+chmod 600 "$D"
+git pull --ff-only
+composer install --no-dev --optimize-autoloader --no-interaction
 php artisan migrate --force
 php artisan optimize:clear
 php artisan config:cache
 php artisan route:cache
 php artisan view:cache
+echo "== SELESAI =="
+)
 ```
 
-`.env`, database, dan akun admin di server tidak berubah saat update. Migration baru (misalnya isi FAQ atau anggota tim) otomatis masuk lewat `migrate --force`.
+`.env`, akun admin, dan isi database yang sudah ada tidak ditimpa. Jangan mengedit kode langsung di `~/web`. Ubah di laptop, push ke GitHub, lalu jalankan perintah di atas.
 
 ### Cek setelah deploy
 
-| Buka | Harus |
-|---|---|
-| https://kelompok4.pwi2.my.id/website/ | Beranda tampil lengkap dengan gambar dan model 3D |
-| https://kelompok4.pwi2.my.id/website/leaderboard | Halaman Leaderboard, **bukan** 404 |
-| https://kelompok4.pwi2.my.id/website/masuk | Form masuk pemain |
-| https://kelompok4.pwi2.my.id/website/admin | Form login admin |
-| https://kelompok4.pwi2.my.id/api/... | API game tetap berjalan seperti biasa |
+```bash
+for u in /website/ /website/guidebook /website/leaderboard /website/masuk /website/admin/masuk /api/ping; do
+  curl -s -o /dev/null -m 20 -w "%{http_code}  $u\n" "https://kelompok4.pwi2.my.id$u"
+done
+```
+
+Semuanya harus `200`. Setelah itu coba login di `/website/admin/masuk` dan **login di aplikasi HP** untuk memastikan game tetap berjalan.
+
+### Untuk tim backend
+
+Kalau API game diperbarui, dua hal di `~/api/public` ini harus tetap ada: jalan pintas `website` dan kode penerus di `index.php`. Kalau hilang, ulangi langkah 4 dan 5.
+
+### Kalau repo dibuat privat
+
+Pakai *deploy key*, yaitu kunci yang hanya bisa **membaca** repo ini. Jangan menaruh token GitHub di alamat repo, karena token itu tersimpan di `.git/config` dan riwayat terminal.
+
+```bash
+ssh-keygen -t ed25519 -f ~/.ssh/muscleverse_web -N "" -C "server-dosen-kelompok4"
+cat >> ~/.ssh/config <<'SELESAI'
+Host github-web
+    HostName github.com
+    User git
+    IdentityFile ~/.ssh/muscleverse_web
+    IdentitiesOnly yes
+SELESAI
+chmod 600 ~/.ssh/config
+cat ~/.ssh/muscleverse_web.pub
+```
+
+Salin hasil `cat` ke GitHub: **Settings → Deploy keys → Add deploy key**, tanpa mencentang *Allow write access*. Lalu:
+
+```bash
+ssh -T github-web        # berhasil bila muncul "successfully authenticated"
+git -C ~/web remote set-url origin git@github-web:RayyanPtra/Web-MuscleVerse.git
+```
+
+Untuk pemasangan pertama, pakai `git clone git@github-web:RayyanPtra/Web-MuscleVerse.git ~/web`. Kalau port 22 diblokir, ganti `HostName` menjadi `ssh.github.com` dan tambahkan baris `Port 443`.
 
 ### Kalau ada masalah
 
 | Gejala | Penyebab dan solusi |
 |---|---|
-| Hanya beranda yang terbuka, halaman lain 404 | Aturan nginx di langkah 6 belum dipasang |
-| Halaman error 500 | Lihat log: `tail -n 50 ~/web/storage/logs/laravel.log` |
+| Hanya beranda yang terbuka, halaman lain 404 | Langkah 5 belum dipasang, atau `index.php` API tertimpa saat API diperbarui |
+| Semua alamat `/website` 404 | Jalan pintas hilang. Ulangi langkah 4 |
+| API game mati setelah langkah 5 | Kembalikan `index.php` dari cadangan |
+| Halaman error 500 | Lihat log: `tail -n 50 ~/web/storage/logs/laravel.log` (jangan dibagikan ke grup) |
 | Error *Permission denied* di `storage` atau `database` | `chmod -R ug+rwX ~/web/storage ~/web/bootstrap/cache ~/web/database` |
-| Perubahan `.env` tidak terbaca | Jalankan `php artisan config:cache` lagi |
-| Link mengarah ke alamat tanpa `/website` | `APP_URL` di `.env` salah, perbaiki lalu `php artisan config:cache` |
-| Login admin langsung keluar lagi | Cek `SESSION_PATH=/website` dan `SESSION_SECURE_COOKIE=true`, lalu `php artisan config:cache` |
-| `git pull` ditolak (*Permission denied (publickey)*) | Deploy key belum ditambahkan di GitHub, atau `~/.ssh/config` salah |
-| Disk penuh | Batas akun 4 GB. Cek dengan `du -sh ~/* \| sort -h`; file cadangan API yang lama bisa dibersihkan setelah dikonfirmasi pemiliknya |
+| Perubahan `.env` tidak terbaca | `cd ~/web && php artisan config:cache` |
+| Link mengarah ke alamat tanpa `/website` | Periksa `APP_URL`, lalu jalankan `config:cache` lagi |
+| Login admin langsung keluar lagi | Periksa `SESSION_PATH` dan `SESSION_SECURE_COOKIE`, lalu jalankan `config:cache` lagi |
+| `git pull` ditolak | Repo sudah privat (pasang deploy key), atau ada file yang diedit langsung di `~/web` (cek dengan `git status`) |
+| Disk penuh | Cek dengan `quota -s`. Hapus cadangan lama hanya setelah dikonfirmasi pemiliknya |
 
 ## REST API
 
